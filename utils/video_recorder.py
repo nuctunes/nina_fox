@@ -37,40 +37,45 @@ def record_episode(
     random_start: bool = False,
     random_rabbit_start: bool = False,
     random_lake: bool = False,
+    reward_distance: str = "manhattan",
 ):
     """
-    Records one episode of Nina chasing the rabbit.
+    Record one episode of Nina chasing the rabbit.
 
-    Automatically increments the output filename
-    (v01, v02, ...).
+    Uses the same environment configuration as the
+    corresponding training experiment.
+
+    The output filename is derived from filename_base.
     """
 
-    # === Prepare output path ===
+    # === Prepare Output Path ===
     base_path = Path(filename_base)
     base_path.parent.mkdir(parents=True, exist_ok=True)
 
     filename = base_path.parent / f"{base_path.name}.mp4"
 
-    # === Create environment ===
+    # === Create Environment ===
     env = CubeHuntEnv(
         grid_size=GRID_SIZE,
         random_start=random_start,
         random_rabbit_start=random_rabbit_start,
         random_lake=random_lake,
+        reward_distance=reward_distance,
     )
 
     frames = []
-    obs, _ = env.reset()
-
     terminated = False
     truncated = False
 
     print(f"🎬 Starting video recording ({filename}) ...")
 
     try:
+        # === Initialize Episode ===
+        obs, _ = env.reset()
+
         for step in range(max_steps):
 
-            # === Handle window events ===
+            # === Handle Window Events ===
             if any(
                 event.type == pygame.QUIT
                 for event in pygame.event.get()
@@ -78,28 +83,29 @@ def record_episode(
                 print("⚠️ Recording interrupted.")
                 break
 
-            # === Predict action ===
+            # === Predict Action ===
             action, _ = model.predict(
                 obs,
                 deterministic=True,
             )
 
-            # === Update environment ===
+            # === Update Environment ===
             obs, reward, terminated, truncated, _ = env.step(
                 action
             )
 
-            # === Render and capture frame ===
+            # === Render and Capture Frame ===
             env.render()
 
             frame = pygame.surfarray.array3d(env.screen)
             frame = np.transpose(frame, (1, 0, 2))
             frames.append(frame)
 
-            # === Stop episode ===
+            # === Stop Episode ===
             if terminated or truncated:
                 break
 
+        # === Episode Result ===
         if terminated:
             print("🦊 Nina caught the rabbit!")
 
@@ -112,7 +118,7 @@ def record_episode(
     finally:
         env.close()
 
-    # === Save video ===
+    # === Save Video ===
     if frames:
         print(f"🎥 Recording {len(frames)} frames...")
 

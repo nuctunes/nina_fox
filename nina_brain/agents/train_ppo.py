@@ -204,7 +204,7 @@ if __name__ == "__main__":
         video_dir = "nina_logs/videos"
         os.makedirs(video_dir, exist_ok=True)
         try:
-            record_episode(model, filename_base=os.path.join(video_dir, f"nina_learning_{VERSION}"), random_rabbit_start=True, random_lake=True,)
+            record_episode(model, filename_base=os.path.join(video_dir, f"nina_learning_{VERSION}"), random_rabbit_start=True, random_lake=True, reward_distance="bfs",)
         except Exception as e:
             print(f"⚠️ Could not record video: {e}")
 

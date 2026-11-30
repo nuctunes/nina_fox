@@ -21,7 +21,7 @@ N_STEPS = 256               # PPO rollout length
 BATCH_SIZE = 64             # PPO batch size
 GAMMA = 0.99                # Discount factor
 
-VERSION = "v0.4"
+VERSION = "v0.4.1"
 
 RENDER_DURING_TEST = True   # If True, renders Nina after training
 SAVE_VIDEO = True            # Record a single evaluation episode after training
@@ -111,7 +111,7 @@ from envs.cube_hunt_env import CubeHuntEnv
 
 if __name__ == "__main__":
     # === Create environment and monitor ===
-    env = CubeHuntEnv(grid_size=GRID_SIZE, random_start=False, random_rabbit_start=True, random_lake=True,)
+    env = CubeHuntEnv(grid_size=GRID_SIZE, random_start=False, random_rabbit_start=True, random_lake=True, reward_distance="bfs",)
     env = Monitor(env)  # Wrap environment to log episode stats
 
     # === Initialize PPO model ===

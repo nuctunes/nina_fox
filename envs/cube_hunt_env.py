@@ -60,7 +60,13 @@ class CubeHuntEnv(gym.Env):
     
     metadata = {"render_modes": ["human"], "render_fps": FPS}
 
-    def __init__(self, grid_size=GRID_SIZE, render_mode="human", random_start=RANDOM_START, random_rabbit_start=RANDOM_RABBIT_START, random_lake=RANDOM_LAKE,):
+    def __init__(self, 
+                 grid_size=GRID_SIZE, 
+                 render_mode="human", 
+                 random_start=RANDOM_START, 
+                 random_rabbit_start=RANDOM_RABBIT_START, 
+                 random_lake=RANDOM_LAKE,
+                 reward_distance="manhattan"):
         """Initialize the environment."""
         super().__init__()
 
@@ -71,6 +77,15 @@ class CubeHuntEnv(gym.Env):
         self.random_lake = random_lake
         self.lake_cells = set()
         self.episode_steps = 0
+
+        # === Reward Distance Configuration ===
+        if reward_distance not in ("manhattan", "bfs"):
+            raise ValueError(
+                "reward_distance must be 'manhattan' or 'bfs'"
+            )
+
+        self.reward_distance = reward_distance
+        self.rabbit_distances = {}
 
         # === Define Action and Observation Spaces ===
         self.action_space = spaces.Discrete(4)  # 0=up, 1=right, 2=down, 3=left
@@ -212,6 +227,59 @@ class CubeHuntEnv(gym.Env):
         return len(visited) == total_land
 
 
+    def _compute_rabbit_distances(self):
+        """Compute shortest-path distances from the rabbit using BFS."""
+
+        start = tuple(self.rabbit_pos)
+
+        distances = {start: 0}
+        queue = deque([start])
+
+        directions = [
+            (0, -1),
+            (1, 0),
+            (0, 1),
+            (-1, 0),
+        ]
+
+        while queue:
+            x, y = queue.popleft()
+
+            for dx, dy in directions:
+                nx = x + dx
+                ny = y + dy
+
+                neighbor = (nx, ny)
+
+                if not (0 <= nx < self.grid_size):
+                    continue
+
+                if not (0 <= ny < self.grid_size):
+                    continue
+
+                if neighbor in self.lake_cells:
+                    continue
+
+                if neighbor in distances:
+                    continue
+
+                distances[neighbor] = distances[(x, y)] + 1
+                queue.append(neighbor)
+
+        return distances
+
+
+    def _distance_to_rabbit(self, position):
+        """Return the selected distance metric."""
+
+        if self.reward_distance == "bfs":
+            return self.rabbit_distances[tuple(position)]
+
+        return int(
+            np.abs(position - self.rabbit_pos).sum()
+        )
+
+
     def _generate_lake(self):
         """Generate a connected random lake without isolating land."""
 
@@ -347,6 +415,13 @@ class CubeHuntEnv(gym.Env):
                 dtype=np.int32
             )
 
+        # === Prepare Reward Distance Map ===
+        if self.reward_distance == "bfs":
+            self.rabbit_distances = self._compute_rabbit_distances()
+        else:
+            self.rabbit_distances = {}
+
+        # === Observation ===
         obs = self._get_obs()
 
         return obs, {}
@@ -356,9 +431,7 @@ class CubeHuntEnv(gym.Env):
         """Execute one action and calculate distance-based rewards."""
 
         # === Distance Before Movement ===
-        old_distance = np.abs(
-            self.fox_pos - self.rabbit_pos
-        ).sum()
+        old_distance = self._distance_to_rabbit(self.fox_pos)
 
         # === Store Position Before Movement ===
         old_pos = self.fox_pos.copy()
@@ -387,9 +460,7 @@ class CubeHuntEnv(gym.Env):
 
 
         # === Distance After Movement ===
-        new_distance = np.abs(
-            self.fox_pos - self.rabbit_pos
-        ).sum()
+        new_distance = self._distance_to_rabbit(self.fox_pos)
 
         # === Reward Calculation ===
         caught = np.array_equal(

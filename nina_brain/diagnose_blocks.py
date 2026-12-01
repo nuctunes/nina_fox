@@ -19,7 +19,7 @@ from nina_brain.evaluate import shortest_path_distances
 # === Configuration
 # ============================================================
 
-VERSION = "v0.4"
+VERSION = "v0.4.1"
 GRID_SIZE = 10
 SEEDS = range(42, 52)
 MAX_STEPS = 100

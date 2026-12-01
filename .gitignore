@@ -17,7 +17,19 @@ __pycache__/
 
 # --- Logs and temporary files ---
 *.log
-nina_logs/
+# Ignore generated artifacts
+nina_logs/*
+
+# Track experiment reports
+!nina_logs/reports/
+
+# Ignore report artifacts by default
+nina_logs/reports/*
+
+# Keep scientific reports and training metadata
+!nina_logs/reports/nina_report_*.md
+!nina_logs/reports/nina_training_*.json
+
 *.mp4
 
 # --- OS / Editor files ---
